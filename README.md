@@ -1,9 +1,13 @@
-# Darknet Notes
+# Reading the Darknet source
 
-Legacy source-code notes for AlexeyAB Darknet.
+This is a historical reading copy of [AlexeyAB's Darknet](https://github.com/AlexeyAB/darknet). The [original guide](https://github.com/BBuf/Darknet/blob/fd3471510eb6ce65572777e11c794f829b39cb64/README.md) translates the upstream README and collects GiantPandaCV's twelve-part source walkthrough.
 
-This repository was used to study Darknet and YOLO-related implementation details. It is kept public because it still has historical reference value, but it is not an actively maintained project.
+## Follow a detection head
 
-## Status
+1. Open the [YOLOv3-tiny configuration](cfg/yolov3-tiny.cfg) and find a `[yolo]` block. Its `mask`, `anchors` and `classes` fields specify which boxes the head predicts.
+2. In the [configuration parser](src/parser.c), follow `read_cfg` to the `YOLO` branch and `parse_yolo`. This is where the text configuration becomes a layer.
+3. Read [the YOLO layer](src/yolo_layer.c). Start with `forward_yolo_layer` and then find `get_yolo_detections` to see the predictions decoded into boxes.
 
-Legacy archive. New work should use modern detection and deployment frameworks.
+The [GiantPandaCV framework overview](https://mp.weixin.qq.com/s/RruZSl49vv5B0eRif-p9HQ) introduces the data structures. The [YOLOv3 loss walkthrough](https://mp.weixin.qq.com/s/gbRkSWbCtOBxWGziE_XgGw) covers the detection layer in detail.
+
+This copy is preserved for source study. The historical guide records the build environment used at the time.
