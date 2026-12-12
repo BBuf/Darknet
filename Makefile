@@ -152,6 +152,15 @@ endif
 $(EXEC): $(OBJS)
 	$(CPP) -std=c++11 $(COMMON) $(CFLAGS) $^ -o $@ $(LDFLAGS)
 
+# The CMake build also generates this header. Use its version numbers when
+# building directly from a fresh checkout with make.
+src/version.h: src/version.h.in CMakeLists.txt
+	awk -F '[() ]+' 'NR==FNR {if ($$1=="set") v[$$2]=$$3; next} \
+	  {split($$3,a,"@"); if (a[2] in v) $$3=v[a[2]]; print}' CMakeLists.txt $< > $@
+
+$(OBJDIR)parser.o: src/version.h
+$(OBJS): | $(OBJDIR)
+
 $(OBJDIR)%.o: %.c $(DEPS)
 	$(CC) $(COMMON) $(CFLAGS) -c $< -o $@
 

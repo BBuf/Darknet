@@ -1,0 +1,15 @@
+name: CPU detector
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  decode:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -j4 OPTS=-O2 darknet
+      - run: |
+          cmake -S . -B build_cpu -DBUILD_SHARED_LIBS=OFF -DENABLE_CUDA=OFF \
+            -DENABLE_CUDNN=OFF -DENABLE_CUDNN_HALF=OFF -DENABLE_OPENCV=OFF -DENABLE_ZED_CAMERA=OFF
+          cmake --build build_cpu --target trace_yolo_heads --parallel 4
+          ctest --test-dir build_cpu -V -R yolo-heads --no-tests=error
