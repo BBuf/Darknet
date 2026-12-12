@@ -26,10 +26,10 @@ layer make_yolo_layer(int batch, int w, int h, int n, int total, int *mask, int 
     l.type = YOLO; //层类别
 
     l.n = n; //一个cell预测多少个bbox
-    l.total = total; //anchors的数目，为9
+    l.total = total; // cfg 的 num，YOLOv3-tiny 为 6
     l.batch = batch;// 一个batch包含图片的张数
-    l.h = h; // 输入图片的宽度
-    l.w = w; // 输入图片的高度
+    l.h = h; // 特征图高度
+    l.w = w; // 特征图宽度
     l.c = n*(classes + 4 + 1); // 输入图片的通道数, 3*(20 + 5)
     l.out_w = l.w;// 输出图片的宽度
     l.out_h = l.h;// 输出图片的高度
@@ -141,27 +141,18 @@ void resize_yolo_layer(layer *l, int w, int h)
 //x  yolo_layer的输出，即l.output，包含所有batch预测得到的矩形框信息
 //biases 表示Anchor框的长和宽
 //index 矩形框的首地址（索引，矩形框中存储的首个参数x在l.output中的索引）
-//i 第几行（yolo_layer维度为l.out_w*l.out_c）
-//j 第几列
-//lw 特征图的宽度
-//lh 特征图的高度
-//w 输入图像的宽度
-//h 输入图像的高度
-//stride 不同的特征图具有不同的步长(即是两个grid cell之间跨的像素个数不同)
-
-//biases中存储的是预定以的anchor box的宽和高（输入图尺度），(lw,lh)是yolo层输入的特征图尺度，
-//(w,h)是整个网络输入图尺度，get_yolo_box()函数利用了论文截图中的公式，而且把结果分别利用特征
-//图宽高和输入图宽高做了归一化。既然这个机制是用来限制回归，避免预测很远的目标，那么这个预测
-//范围是多大呢？(b.x,by)最小是(i,j),最大是(i+1,x+1)，即中心点在特征图上最多一定一个像素（假设
-//输入图下采样n得到特征图，特征图中一个像素对应输入图的n个像素）(b.w,b.h)最大是(2.7 * anchor.w,
-//2.7 * anchor.h),最小就是(anchor.w,anchor.h)，这是在输入图尺寸下的值。
+// i 是列，j 是行。lw, lh 为网格宽高，w, h 为网络输入宽高。
+// stride = lw * lh，是同一位置从一个参数平面跳到下一个参数平面的距离。
+// 当 scale_x_y = 1 时，x、y 的 sigmoid 输出加上网格坐标再按网格尺寸归一化。
+// tw、th 未经过 sigmoid。以网络输入像素为单位，宽度为 exp(tw) * anchor_w。
+// 因此 tw = ln(0.5) 给出半个锚框宽度，th = ln(3) 给出三倍锚框高度。
 
 box get_yolo_box(float *x, float *biases, int n, int index, int i, int j, int lw, int lh, int w, int h, int stride)
 {
     box b;
     // ln - natural logarithm (base = e)
     // x` = t.x * lw - i;   // x = ln(x`/(1-x`))   // x - output of previous conv-layer
-    // y` = t.y * lh - i;   // y = ln(y`/(1-y`))   // y - output of previous conv-layer
+    // y` = t.y * lh - j;   // y = ln(y`/(1-y`))   // y - output of previous conv-layer
                             // w = ln(t.w * net.w / anchors_w); // w - output of previous conv-layer
                             // h = ln(t.h * net.h / anchors_h); // h - output of previous conv-layer
     b.x = (i + x[index + 0*stride]) / lw;
@@ -399,7 +390,7 @@ int compare_yolo_class(float *output, int classes, int class_index, int stride, 
  *          entry=0,loc=0获取的是x的索引，且获取的是第一个x也即l.out_w*l.out_h个网格中第一个网格中第一个矩形框x参数的索引；
  *          entry=4,loc=1获取的是c的索引，且获取的是第二个c也即l.out_w*l.out_h个网格中第二个网格中第一个矩形框c参数的索引；
  *          entry=5,loc=2获取的是C1的索引，且获取的是第三个C1也即l.out_w*l.out_h个网格中第三个网格中第一个矩形框C1参数的索引；
- *          如果要获取第一个网格中第一个矩形框w参数的索引呢？如果已经获取了其x值的索引，显然用x的索引加上3*l.out_w*l.out_h即可获取到，
+ *          如果要获取第一个网格中第一个矩形框w参数的索引呢？如果已经获取了其x值的索引，用x的索引加上2*l.out_w*l.out_h即可获取到，
  *          这正是delta_region_box()函数的做法；
  *          如果要获取第三个网格中第一个矩形框C2参数的索引呢？如果已经获取了其C1值的索引，显然用C1的索引加上l.out_w*l.out_h即可获取到，
  *          这正是delta_region_class()函数中的做法；

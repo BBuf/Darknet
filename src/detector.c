@@ -76,7 +76,7 @@ void train_detector(char *datacfg, char *cfgfile, char *weightfile, int *gpus, i
 		//类别对应的名字
         char *name_list = option_find_str(options, "names", "data/names.list");
         int names_size = 0;
-		.// 网络(cfg文件)的类别数要和类别对应的名字个数匹配
+		// 网络(cfg文件)的类别数要和类别对应的名字个数匹配
         char **names = get_labels_custom(name_list, &names_size);
         if (net_classes != names_size) {
             printf(" Error: in the file %s number of names %d that isn't equal to classes=%d in the file %s \n",

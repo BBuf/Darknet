@@ -465,3 +465,12 @@ install(FILES
   "${PROJECT_BINARY_DIR}/DarknetConfigVersion.cmake"
   DESTINATION "${INSTALL_CMAKE_DIR}"
 )
+
+# This source-reading example calls internal CPU symbols directly.
+if(NOT ENABLE_CUDA AND NOT BUILD_SHARED_LIBS)
+  enable_testing()
+  add_executable(trace_yolo_heads tests/trace_yolo_heads.c)
+  target_link_libraries(trace_yolo_heads PRIVATE dark)
+  add_test(NAME yolo-heads COMMAND trace_yolo_heads
+    "${CMAKE_CURRENT_SOURCE_DIR}/cfg/yolov3-tiny.cfg")
+endif()
